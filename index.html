@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diário Alimentar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===================== DESIGN TOKENS ===================== */
+:root{
+  --bg:#F5F6F0;
+  --surface:#FFFFFF;
+  --surface-2:#ECEFE6;
+  --ink:#212D24;
+  --ink-muted:#657063;
+  --border:#DFE4D6;
+  --protein:#2F6F5E; --protein-soft:#E3F0EB;
+  --carb:#CE8A2E;    --carb-soft:#FAEEDA;
+  --fat:#7B5EA6;     --fat-soft:#EFE9F7;
+  --cal:#2E5C87;     --cal-soft:#E2ECF3;
+  --danger:#B14C3E;  --danger-soft:#F7E7E3;
+  --radius:16px;
+  --radius-sm:10px;
+  --font-display:'Fraunces',serif;
+  --font-body:'Inter',system-ui,-apple-system,sans-serif;
+  --shadow:0 1px 2px rgba(33,45,36,.06), 0 6px 20px -8px rgba(33,45,36,.12);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(78px + env(safe-area-inset-bottom));
+}
+h1,h2,h3{font-family:var(--font-display); margin:0; font-weight:600; letter-spacing:-.01em;}
+button{font-family:inherit;}
+input,select{font-family:inherit;}
+
+/* ===================== LAYOUT ===================== */
+.app-shell{max-width:640px; margin:0 auto; padding:0 16px;}
+header.top{
+  position:sticky; top:0; z-index:20;
+  background:var(--bg);
+  padding:18px 16px 10px;
+  display:flex; align-items:baseline; justify-content:space-between;
+  border-bottom:1px solid transparent;
+}
+header.top .brand{display:flex; align-items:baseline; gap:8px;}
+header.top .brand .mark{
+  width:10px;height:10px;border-radius:3px;
+  background:linear-gradient(135deg,var(--protein),var(--cal));
+  display:inline-block; transform:translateY(-1px);
+}
+header.top h1{font-size:22px;}
+header.top .date-pill{
+  font-size:12.5px; color:var(--ink-muted); font-weight:500;
+  background:var(--surface); border:1px solid var(--border);
+  padding:5px 10px; border-radius:100px;
+}
+
+.tabpanel{display:none; padding:4px 0 28px;}
+.tabpanel.active{display:block; animation:fadein .25s ease;}
+@keyframes fadein{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+/* ===================== NAV ===================== */
+nav.bottom{
+  position:fixed; bottom:0; left:0; right:0; z-index:30;
+  background:var(--surface);
+  border-top:1px solid var(--border);
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+  display:flex; justify-content:space-around;
+}
+nav.bottom button{
+  background:none; border:none; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  color:var(--ink-muted); font-size:11.5px; font-weight:600;
+  padding:6px 18px; border-radius:12px; transition:.15s;
+}
+nav.bottom button svg{width:22px; height:22px; stroke:var(--ink-muted); transition:.15s;}
+nav.bottom button.active{color:var(--protein);}
+nav.bottom button.active svg{stroke:var(--protein);}
+nav.bottom button.active{background:var(--protein-soft);}
+
+/* ===================== CARDS / COMPONENTS ===================== */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px;
+  box-shadow:var(--shadow);
+  margin-bottom:14px;
+}
+.card h2{font-size:15px; color:var(--ink-muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; margin-bottom:12px;}
+.section-title{font-size:19px; margin:22px 0 10px; font-family:var(--font-display); font-weight:600;}
+.section-title:first-child{margin-top:6px;}
+
+.date-nav{display:flex; align-items:center; gap:8px; margin-bottom:14px;}
+.date-nav button{
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; color:var(--ink);
+}
+.date-nav input[type=date]{
+  flex:1; border:1px solid var(--border); background:var(--surface);
+  border-radius:10px; padding:8px 10px; font-size:14px; color:var(--ink);
+}
+.date-nav .today-btn{
+  font-size:12.5px; font-weight:600; color:var(--protein); background:var(--protein-soft);
+  border:none; border-radius:100px; padding:8px 12px; cursor:pointer; width:auto;
+}
+
+/* progress rings */
+.rings{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px;}
+.ring-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);
+  padding:10px 6px 12px; text-align:center; box-shadow:var(--shadow);
+}
+.ring-card svg{width:58px; height:58px;}
+.ring-card .lbl{font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-muted); margin-top:4px;}
+.ring-card .val{font-size:12.5px; font-weight:600; margin-top:1px;}
+.ring-card .val small{color:var(--ink-muted); font-weight:500;}
+
+/* forms */
+.field{margin-bottom:12px;}
+.field label{display:block; font-size:12.5px; font-weight:600; color:var(--ink-muted); margin-bottom:5px;}
+.field input, .field select{
+  width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-sm);
+  background:var(--surface); font-size:15px; color:var(--ink);
+}
+.field input:focus, .field select:focus{outline:2px solid var(--protein); outline-offset:1px;}
+.field-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.field-row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  padding:11px 16px; border-radius:var(--radius-sm); border:none; cursor:pointer;
+  font-weight:700; font-size:14.5px; transition:.15s;
+}
+.btn-primary{background:var(--protein); color:#fff; width:100%;}
+.btn-primary:hover{background:#265d4f;}
+.btn-primary:disabled{opacity:.5; cursor:not-allowed;}
+.btn-ghost{background:var(--surface-2); color:var(--ink); }
+.btn-danger{background:var(--danger-soft); color:var(--danger);}
+.btn-sm{padding:7px 11px; font-size:12.5px; border-radius:8px;}
+.btn-block{width:100%;}
+
+.preview-macros{
+  display:flex; gap:8px; margin:4px 0 14px; flex-wrap:wrap;
+}
+.chip{
+  font-size:12px; font-weight:700; padding:5px 10px; border-radius:100px;
+}
+.chip.protein{background:var(--protein-soft); color:var(--protein);}
+.chip.carb{background:var(--carb-soft); color:var(--carb);}
+.chip.fat{background:var(--fat-soft); color:var(--fat);}
+.chip.cal{background:var(--cal-soft); color:var(--cal);}
+
+/* entry list */
+.entry{
+  display:flex; align-items:center; gap:12px; padding:12px 0;
+  border-bottom:1px solid var(--border);
+}
+.entry:last-child{border-bottom:none;}
+.entry .time{
+  font-size:11px; font-weight:700; color:var(--ink-muted); width:40px; flex-shrink:0;
+  text-align:center; background:var(--surface-2); border-radius:8px; padding:6px 2px;
+}
+.entry .info{flex:1; min-width:0;}
+.entry .info .name{font-weight:600; font-size:14.5px;}
+.entry .info .qty{font-size:12.5px; color:var(--ink-muted);}
+.entry .macros{display:flex; gap:5px; margin-top:4px; flex-wrap:wrap;}
+.entry .macros .chip{font-size:10.5px; padding:3px 7px;}
+.entry .del{
+  background:none; border:none; color:var(--ink-muted); cursor:pointer; padding:6px;
+  border-radius:8px; flex-shrink:0;
+}
+.entry .del:hover{background:var(--danger-soft); color:var(--danger);}
+.entry .del svg{width:17px; height:17px;}
+
+.empty-state{
+  text-align:center; padding:30px 10px; color:var(--ink-muted); font-size:13.5px;
+}
+.empty-state svg{width:34px; height:34px; margin-bottom:8px; opacity:.5;}
+
+/* alimentos tab */
+.search-wrap{position:relative; margin-bottom:14px;}
+.search-wrap svg{position:absolute; left:12px; top:50%; transform:translateY(-50%); width:16px; height:16px; stroke:var(--ink-muted);}
+.search-wrap input{padding-left:36px;}
+
+.food-row{
+  display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--border);
+}
+.food-row:last-child{border-bottom:none;}
+.food-row .info{flex:1; min-width:0;}
+.food-row .info .name{font-weight:600; font-size:14.5px;}
+.food-row .info .meta{font-size:12px; color:var(--ink-muted); margin-top:2px;}
+.food-row .actions{display:flex; gap:4px; flex-shrink:0;}
+.icon-btn{
+  background:var(--surface-2); border:none; border-radius:8px; width:32px; height:32px;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink);
+}
+.icon-btn svg{width:15px; height:15px;}
+.icon-btn.danger:hover{background:var(--danger-soft); color:var(--danger);}
+
+.food-edit-form{
+  background:var(--surface-2); border-radius:var(--radius-sm); padding:12px; margin:10px 0;
+}
+
+/* metas tab */
+.goal-summary{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+.goal-item{
+  background:var(--surface-2); border-radius:var(--radius-sm); padding:12px; text-align:center;
+}
+.goal-item .n{font-family:var(--font-display); font-size:22px; font-weight:600;}
+.goal-item .l{font-size:11px; color:var(--ink-muted); font-weight:700; text-transform:uppercase; letter-spacing:.03em; margin-top:2px;}
+
+/* config banner */
+.banner{
+  background:var(--carb-soft); border:1px solid #ecd6ac; color:#7a5417;
+  padding:12px 14px; border-radius:var(--radius-sm); font-size:13px; margin-bottom:16px; line-height:1.5;
+}
+.banner code{background:rgba(0,0,0,.06); padding:1px 5px; border-radius:5px; font-size:12px;}
+
+/* toast */
+#toast{
+  position:fixed; bottom:calc(90px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--ink); color:#fff; padding:11px 18px; border-radius:100px; font-size:13.5px; font-weight:600;
+  opacity:0; pointer-events:none; transition:.25s; z-index:100; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.2);
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+.spin{animation:rotate 0.8s linear infinite; display:inline-block;}
+@keyframes rotate{to{transform:rotate(360deg);}}
+
+/* ===================== DESKTOP ===================== */
+@media (min-width:860px){
+  body{padding-bottom:40px;}
+  .app-shell{max-width:920px; padding:0 32px;}
+  header.top{position:static; padding:32px 0 4px; border-bottom:1px solid var(--border); margin-bottom:8px;}
+  header.top h1{font-size:26px;}
+  nav.bottom{
+    position:static; border:none; background:none; justify-content:flex-start; gap:6px; padding:14px 0 20px;
+  }
+  nav.bottom button{flex-direction:row; padding:9px 16px;}
+  .rings{grid-template-columns:repeat(4,140px); justify-content:start;}
+  .ring-card svg{width:64px; height:64px;}
+  .two-col{display:grid; grid-template-columns:360px 1fr; gap:20px; align-items:start;}
+  .goal-summary{grid-template-columns:repeat(4,1fr);}
+}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="top">
+    <div class="brand"><span class="mark"></span><h1>Diário Alimentar</h1></div>
+    <span class="date-pill" id="headerDate">—</span>
+  </header>
+
+  <div id="configBanner" class="banner" style="display:none">
+    ⚠️ <strong>Configuração pendente:</strong> abra este arquivo HTML em um editor de texto e
+    substitua o valor de <code>SCRIPT_URL</code> pela URL do seu Google Apps Script (veja o
+    passo a passo no arquivo <code>Code.gs</code>).
+  </div>
+
+  <!-- ===================== TAB: DIÁRIO ===================== -->
+  <section class="tabpanel active" id="tab-diario">
+    <div class="two-col">
+      <div>
+        <div class="date-nav">
+          <button id="prevDay" aria-label="Dia anterior">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <input type="date" id="datePicker">
+          <button id="nextDay" aria-label="Próximo dia">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="rings" id="ringsRow"></div>
+
+        <div class="card">
+          <h2>Adicionar refeição</h2>
+          <div class="field">
+            <label for="foodSelect">Alimento</label>
+            <select id="foodSelect"></select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="qtyInput">Quantidade</label>
+              <input type="number" id="qtyInput" min="0" step="any" inputmode="decimal" placeholder="0">
+            </div>
+            <div class="field">
+              <label>Medida</label>
+              <input type="text" id="unitDisplay" disabled>
+            </div>
+          </div>
+          <div class="preview-macros" id="previewMacros"></div>
+          <button class="btn btn-primary" id="addEntryBtn">Adicionar ao dia</button>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="section-title" style="margin-top:6px">Refeições do dia</h3>
+        <div class="card" id="entriesCard">
+          <div id="entriesList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: ALIMENTOS ===================== -->
+  <section class="tabpanel" id="tab-alimentos">
+    <h3 class="section-title">Minha lista de alimentos</h3>
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="text" id="foodSearch" placeholder="Buscar alimento...">
+    </div>
+
+    <div class="card">
+      <button class="btn btn-ghost btn-block" id="toggleNewFood">+ Novo alimento</button>
+      <div id="newFoodForm" style="display:none; margin-top:12px;">
+        <div class="field"><label>Nome</label><input type="text" id="nf-nome" placeholder="Ex: Peito de frango cru"></div>
+        <div class="field-row3">
+          <div class="field"><label>Proteína (g)</label><input type="number" id="nf-prot" step="any" placeholder="0"></div>
+          <div class="field"><label>Carbo (g)</label><input type="number" id="nf-carb" step="any" placeholder="0"></div>
+          <div class="field"><label>Gordura (g)</label><input type="number" id="nf-gord" step="any" placeholder="0"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Para quantidade</label><input type="number" id="nf-qtd" step="any" value="1"></div>
+          <div class="field"><label>Medida</label>
+            <input type="text" id="nf-medida" list="medidasList" placeholder="grama">
+            <datalist id="medidasList">
+              <option value="grama"><option value="ml"><option value="unidade">
+              <option value="fatia"><option value="colher de sopa"><option value="colher de chá">
+              <option value="xícara"><option value="porção">
+            </datalist>
+          </div>
+        </div>
+        <p style="font-size:12px; color:var(--ink-muted); margin:-4px 0 12px;">
+          Informe os macros correspondentes à quantidade acima. Ex: se 60g de atum têm 15g de proteína, coloque 15 em proteína, 60 em quantidade e "grama" em medida.
+        </p>
+        <button class="btn btn-primary" id="saveNewFood">Salvar alimento</button>
+      </div>
+    </div>
+
+    <div class="card"><div id="foodsList"></div></div>
+  </section>
+
+  <!-- ===================== TAB: METAS ===================== -->
+  <section class="tabpanel" id="tab-metas">
+    <h3 class="section-title">Meu perfil e metas</h3>
+    <div class="card">
+      <div class="field"><label for="pf-peso">Peso corporal (kg)</label><input type="number" id="pf-peso" step="any" placeholder="70"></div>
+      <div class="field-row3">
+        <div class="field"><label>Proteína (g/kg)</label><input type="number" id="pf-prot" step="any" placeholder="2.0"></div>
+        <div class="field"><label>Carbo (g/kg)</label><input type="number" id="pf-carb" step="any" placeholder="3.0"></div>
+        <div class="field"><label>Gordura (g/kg)</label><input type="number" id="pf-gord" step="any" placeholder="1.0"></div>
+      </div>
+      <button class="btn btn-primary" id="saveProfileBtn">Salvar metas</button>
+
+      <div class="goal-summary" id="goalSummary"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom">
+  <button class="tab-btn active" data-tab="tab-diario">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+    Diário
+  </button>
+  <button class="tab-btn" data-tab="tab-alimentos">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 3c1 2-1 3-1 5 3-1 6 1 7 5 1 5-2 9-6 9s-7-4-6-9c1-4 4-6 7-5-1-2-1-3-1-5z"/></svg>
+    Alimentos
+  </button>
+  <button class="tab-btn" data-tab="tab-metas">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.5" fill="currentColor"/></svg>
+    Metas
+  </button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+/* ================================================================
+ *  CONFIGURAÇÃO — cole aqui a URL do seu Google Apps Script
+ *  (Implantar > Nova implantação > App da Web > copiar URL)
+ * ================================================================ */
+const SCRIPT_URL = https://script.google.com/macros/s/AKfycbzKqFHhpxnznb2Lk4SDgJUUxEWBIcpfPImoFYY8qRqo9WXyuSwg6mTZnEcCafzD3aaxOQ/exec
+;
+
+/* ===================== ESTADO EM MEMÓRIA ===================== */
+let foods = [];
+let entries = [];
+let profile = { peso:70, proteinaKg:2, carboidratoKg:3, gorduraKg:1 };
+let currentDate = todayISO();
+let editingFoodId = null;
+
+/* ===================== HELPERS ===================== */
+function todayISO(){
+  const d = new Date();
+  const off = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - off*60000);
+  return local.toISOString().slice(0,10);
+}
+function fmt(n, dec=1){
+  n = Number(n)||0;
+  return n.toLocaleString('pt-BR', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+}
+function nowHHMM(){
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function calorias(p,c,g){ return p*4 + c*4 + g*9; }
+
+/* ===================== API (Google Apps Script) ===================== */
+async function apiGet(action, params={}){
+  const url = new URL(SCRIPT_URL);
+  url.searchParams.set('action', action);
+  Object.keys(params).forEach(k=>{ if(params[k]!==undefined && params[k]!==null) url.searchParams.set(k, params[k]); });
+  const res = await fetch(url.toString(), { method:'GET' });
+  const data = await res.json();
+  if(data.error) throw new Error(data.error);
+  return data;
+}
+async function apiPost(action, payload){
+  // Content-Type text/plain evita "preflight" CORS, que o Apps Script não trata bem.
+  const res = await fetch(SCRIPT_URL, {
+    method:'POST',
+    headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, payload })
+  });
+  const data = await res.json();
+  if(data.error) throw new Error(data.error);
+  return data;
+}
+
+/* ===================== CARREGAMENTO INICIAL ===================== */
+async function loadAll(){
+  if(!SCRIPT_URL || SCRIPT_URL.indexOf('COLE_AQUI') !== -1){
+    document.getElementById('configBanner').style.display = 'block';
+    return;
+  }
+  try{
+    const data = await apiGet('getAll', { data: currentDate });
+    foods = data.foods || [];
+    profile = data.profile || profile;
+    entries = data.entries || [];
+    renderFoodSelect();
+    renderFoodsList();
+    renderProfileForm();
+    renderEntries();
+    renderRings();
+  }catch(err){
+    showToast('Erro ao carregar dados: ' + err.message);
+  }
+}
+async function loadEntriesForDate(){
+  try{
+    entries = await apiGet('getEntries', { data: currentDate });
+    renderEntries();
+    renderRings();
+  }catch(err){
+    showToast('Erro ao carregar refeições: ' + err.message);
+  }
+}
+
+/* ===================== NAVEGAÇÃO DE ABAS ===================== */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ===================== DATA / HEADER ===================== */
+function updateHeaderDate(){
+  const d = new Date(currentDate+'T00:00:00');
+  const opts = { weekday:'short', day:'2-digit', month:'short' };
+  document.getElementById('headerDate').textContent = d.toLocaleDateString('pt-BR', opts);
+  document.getElementById('datePicker').value = currentDate;
+}
+document.getElementById('datePicker').addEventListener('change', (e)=>{
+  currentDate = e.target.value || todayISO();
+  updateHeaderDate();
+  loadEntriesForDate();
+});
+document.getElementById('prevDay').addEventListener('click', ()=>{
+  const d = new Date(currentDate+'T00:00:00'); d.setDate(d.getDate()-1);
+  currentDate = d.toISOString().slice(0,10);
+  updateHeaderDate(); loadEntriesForDate();
+});
+document.getElementById('nextDay').addEventListener('click', ()=>{
+  const d = new Date(currentDate+'T00:00:00'); d.setDate(d.getDate()+1);
+  currentDate = d.toISOString().slice(0,10);
+  updateHeaderDate(); loadEntriesForDate();
+});
+
+/* ===================== METAS (RINGS + CÁLCULO) ===================== */
+function getGoals(){
+  const peso = Number(profile.peso)||0;
+  const p = peso * (Number(profile.proteinaKg)||0);
+  const c = peso * (Number(profile.carboidratoKg)||0);
+  const g = peso * (Number(profile.gorduraKg)||0);
+  return { protein:p, carb:c, fat:g, cal: calorias(p,c,g) };
+}
+function getConsumed(){
+  return entries.reduce((acc,e)=>{
+    acc.protein += Number(e.proteina)||0;
+    acc.carb += Number(e.carboidrato)||0;
+    acc.fat += Number(e.gordura)||0;
+    acc.cal += Number(e.calorias)||0;
+    return acc;
+  }, {protein:0, carb:0, fat:0, cal:0});
+}
+function ringSVG(pct, color, trackColor){
+  const r = 24, c = 2*Math.PI*r;
+  const clamped = Math.max(0, Math.min(100, pct));
+  const offset = c - (clamped/100)*c;
+  return `<svg viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="${r}" fill="none" stroke="${trackColor}" stroke-width="6"/>
+    <circle cx="30" cy="30" r="${r}" fill="none" stroke="${color}" stroke-width="6"
+      stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${offset}"
+      transform="rotate(-90 30 30)"/>
+    <text x="30" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="${color}" font-family="Inter, sans-serif">${Math.round(pct)}%</text>
+  </svg>`;
+}
+function renderRings(){
+  const goals = getGoals();
+  const cons = getConsumed();
+  const rows = [
+    { label:'Kcal', color:'var(--cal)'.replace('var(--cal)','#2E5C87'), track:'#E2ECF3', val:cons.cal, goal:goals.cal, unit:'kcal' },
+    { label:'Proteína', color:'#2F6F5E', track:'#E3F0EB', val:cons.protein, goal:goals.protein, unit:'g' },
+    { label:'Carbo', color:'#CE8A2E', track:'#FAEEDA', val:cons.carb, goal:goals.carb, unit:'g' },
+    { label:'Gordura', color:'#7B5EA6', track:'#EFE9F7', val:cons.fat, goal:goals.fat, unit:'g' },
+  ];
+  document.getElementById('ringsRow').innerHTML = rows.map(r=>{
+    const pct = r.goal>0 ? (r.val/r.goal*100) : 0;
+    return `<div class="ring-card">
+      ${ringSVG(pct, r.color, r.track)}
+      <div class="lbl">${r.label}</div>
+      <div class="val">${fmt(r.val,0)}<small>/${fmt(r.goal,0)}${r.unit==='g'?'g':''}</small></div>
+    </div>`;
+  }).join('');
+}
+
+/* ===================== SELECT DE ALIMENTOS + PREVIEW ===================== */
+function renderFoodSelect(){
+  const sel = document.getElementById('foodSelect');
+  const sorted = [...foods].sort((a,b)=> a.nome.localeCompare(b.nome, 'pt-BR'));
+  sel.innerHTML = sorted.map(f=>`<option value="${f.id}">${f.nome}</option>`).join('');
+  updateUnitAndPreview();
+}
+function currentSelectedFood(){
+  const id = document.getElementById('foodSelect').value;
+  return foods.find(f=>f.id===id);
+}
+function updateUnitAndPreview(){
+  const food = currentSelectedFood();
+  document.getElementById('unitDisplay').value = food ? food.medida : '';
+  computePreview();
+}
+document.getElementById('foodSelect').addEventListener('change', updateUnitAndPreview);
+document.getElementById('qtyInput').addEventListener('input', computePreview);
+
+function computePreview(){
+  const food = currentSelectedFood();
+  const qty = Number(document.getElementById('qtyInput').value)||0;
+  const box = document.getElementById('previewMacros');
+  if(!food){ box.innerHTML=''; return; }
+  const base = Number(food.qtd)||1;
+  const factor = qty/base;
+  const p = (Number(food.proteina)||0)*factor;
+  const c = (Number(food.carboidrato)||0)*factor;
+  const g = (Number(food.gordura)||0)*factor;
+  const cal = calorias(p,c,g);
+  box.innerHTML = `
+    <span class="chip cal">${fmt(cal,0)} kcal</span>
+    <span class="chip protein">P ${fmt(p)}g</span>
+    <span class="chip carb">C ${fmt(c)}g</span>
+    <span class="chip fat">G ${fmt(g)}g</span>`;
+}
+
+document.getElementById('addEntryBtn').addEventListener('click', async ()=>{
+  const food = currentSelectedFood();
+  const qty = Number(document.getElementById('qtyInput').value);
+  if(!food){ showToast('Selecione um alimento'); return; }
+  if(!qty || qty<=0){ showToast('Informe uma quantidade válida'); return; }
+
+  const base = Number(food.qtd)||1;
+  const factor = qty/base;
+  const p = (Number(food.proteina)||0)*factor;
+  const c = (Number(food.carboidrato)||0)*factor;
+  const g = (Number(food.gordura)||0)*factor;
+  const cal = calorias(p,c,g);
+
+  const btn = document.getElementById('addEntryBtn');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  try{
+    const payload = {
+      data: currentDate, hora: nowHHMM(), alimentoId: food.id, alimento: food.nome,
+      quantidade: qty, medida: food.medida, proteina:p, carboidrato:c, gordura:g, calorias:cal
+    };
+    const res = await apiPost('addEntry', payload);
+    entries.push({ id: res.id, ...payload });
+    document.getElementById('qtyInput').value = '';
+    computePreview();
+    renderEntries(); renderRings();
+    showToast('Refeição adicionada!');
+  }catch(err){
+    showToast('Erro ao salvar: ' + err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = 'Adicionar ao dia';
+  }
+});
+
+/* ===================== LISTA DE ENTRADAS DO DIA ===================== */
+function renderEntries(){
+  const el = document.getElementById('entriesList');
+  if(!entries.length){
+    el.innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      <div>Nenhuma refeição registrada neste dia.</div>
+    </div>`;
+    return;
+  }
+  const sorted = [...entries].sort((a,b)=> (b.hora||'').localeCompare(a.hora||''));
+  el.innerHTML = sorted.map(e=>`
+    <div class="entry" data-id="${e.id}">
+      <div class="time">${e.hora||'--:--'}</div>
+      <div class="info">
+        <div class="name">${e.alimento}</div>
+        <div class="qty">${fmt(e.quantidade,0)} ${e.medida}</div>
+        <div class="macros">
+          <span class="chip cal">${fmt(e.calorias,0)} kcal</span>
+          <span class="chip protein">P ${fmt(e.proteina)}g</span>
+          <span class="chip carb">C ${fmt(e.carboidrato)}g</span>
+          <span class="chip fat">G ${fmt(e.gordura)}g</span>
+        </div>
+      </div>
+      <button class="del" data-id="${e.id}" aria-label="Excluir">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>
+      </button>
+    </div>`).join('');
+
+  el.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.dataset.id;
+      if(!confirm('Excluir esta refeição?')) return;
+      try{
+        await apiPost('deleteEntry', { id });
+        entries = entries.filter(e=>e.id!==id);
+        renderEntries(); renderRings();
+        showToast('Removido.');
+      }catch(err){ showToast('Erro ao excluir: ' + err.message); }
+    });
+  });
+}
+
+/* ===================== ABA ALIMENTOS ===================== */
+function renderFoodsList(){
+  const term = (document.getElementById('foodSearch').value||'').toLowerCase().trim();
+  const list = [...foods]
+    .filter(f=> f.nome.toLowerCase().includes(term))
+    .sort((a,b)=> a.nome.localeCompare(b.nome,'pt-BR'));
+  const el = document.getElementById('foodsList');
+  if(!list.length){
+    el.innerHTML = `<div class="empty-state">Nenhum alimento encontrado.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(f=>{
+    if(editingFoodId === f.id){
+      return `<div class="food-edit-form" data-id="${f.id}">
+        <div class="field"><label>Nome</label><input type="text" class="ef-nome" value="${f.nome}"></div>
+        <div class="field-row3">
+          <div class="field"><label>Proteína</label><input type="number" step="any" class="ef-prot" value="${f.proteina}"></div>
+          <div class="field"><label>Carbo</label><input type="number" step="any" class="ef-carb" value="${f.carboidrato}"></div>
+          <div class="field"><label>Gordura</label><input type="number" step="any" class="ef-gord" value="${f.gordura}"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Quantidade</label><input type="number" step="any" class="ef-qtd" value="${f.qtd}"></div>
+          <div class="field"><label>Medida</label><input type="text" class="ef-medida" value="${f.medida}"></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary btn-sm ef-save" style="flex:1">Salvar</button>
+          <button class="btn btn-ghost btn-sm ef-cancel" style="flex:1">Cancelar</button>
+        </div>
+      </div>`;
+    }
+    return `<div class="food-row" data-id="${f.id}">
+      <div class="info">
+        <div class="name">${f.nome}</div>
+        <div class="meta">P ${fmt(f.proteina)}g · C ${fmt(f.carboidrato)}g · G ${fmt(f.gordura)}g &nbsp;/&nbsp; ${fmt(f.qtd,0)} ${f.medida}</div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn ef-edit" aria-label="Editar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
+        <button class="icon-btn danger ef-del" aria-label="Excluir">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.querySelectorAll('.ef-edit').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      editingFoodId = btn.closest('.food-row').dataset.id;
+      renderFoodsList();
+    });
+  });
+  el.querySelectorAll('.ef-cancel').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ editingFoodId = null; renderFoodsList(); });
+  });
+  el.querySelectorAll('.ef-del').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.closest('.food-row').dataset.id;
+      const food = foods.find(f=>f.id===id);
+      if(!confirm(`Excluir "${food.nome}" da sua lista?`)) return;
+      try{
+        await apiPost('deleteFood', { id });
+        foods = foods.filter(f=>f.id!==id);
+        renderFoodsList(); renderFoodSelect();
+        showToast('Alimento excluído.');
+      }catch(err){ showToast('Erro: ' + err.message); }
+    });
+  });
+  el.querySelectorAll('.ef-save').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const wrap = btn.closest('.food-edit-form');
+      const id = wrap.dataset.id;
+      const updated = {
+        id,
+        nome: wrap.querySelector('.ef-nome').value.trim(),
+        proteina: Number(wrap.querySelector('.ef-prot').value)||0,
+        carboidrato: Number(wrap.querySelector('.ef-carb').value)||0,
+        gordura: Number(wrap.querySelector('.ef-gord').value)||0,
+        qtd: Number(wrap.querySelector('.ef-qtd').value)||1,
+        medida: wrap.querySelector('.ef-medida').value.trim()||'grama'
+      };
+      if(!updated.nome){ showToast('Informe o nome do alimento'); return; }
+      try{
+        await apiPost('updateFood', updated);
+        foods = foods.map(f=> f.id===id ? updated : f);
+        editingFoodId = null;
+        renderFoodsList(); renderFoodSelect();
+        showToast('Alimento atualizado!');
+      }catch(err){ showToast('Erro: ' + err.message); }
+    });
+  });
+}
+document.getElementById('foodSearch').addEventListener('input', renderFoodsList);
+
+document.getElementById('toggleNewFood').addEventListener('click', ()=>{
+  const form = document.getElementById('newFoodForm');
+  form.style.display = form.style.display==='none' ? 'block' : 'none';
+});
+document.getElementById('saveNewFood').addEventListener('click', async ()=>{
+  const nome = document.getElementById('nf-nome').value.trim();
+  const proteina = Number(document.getElementById('nf-prot').value)||0;
+  const carboidrato = Number(document.getElementById('nf-carb').value)||0;
+  const gordura = Number(document.getElementById('nf-gord').value)||0;
+  const qtd = Number(document.getElementById('nf-qtd').value)||1;
+  const medida = document.getElementById('nf-medida').value.trim()||'grama';
+  if(!nome){ showToast('Informe o nome do alimento'); return; }
+
+  const btn = document.getElementById('saveNewFood');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  try{
+    const res = await apiPost('addFood', { nome, proteina, carboidrato, gordura, qtd, medida });
+    foods.push({ id: res.id, nome, proteina, carboidrato, gordura, qtd, medida });
+    ['nf-nome','nf-prot','nf-carb','nf-gord'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('nf-qtd').value = 1;
+    document.getElementById('nf-medida').value = '';
+    document.getElementById('newFoodForm').style.display = 'none';
+    renderFoodsList(); renderFoodSelect();
+    showToast('Alimento adicionado!');
+  }catch(err){
+    showToast('Erro ao salvar: ' + err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = 'Salvar alimento';
+  }
+});
+
+/* ===================== ABA METAS ===================== */
+function renderProfileForm(){
+  document.getElementById('pf-peso').value = profile.peso;
+  document.getElementById('pf-prot').value = profile.proteinaKg;
+  document.getElementById('pf-carb').value = profile.carboidratoKg;
+  document.getElementById('pf-gord').value = profile.gorduraKg;
+  renderGoalSummary();
+}
+function renderGoalSummary(){
+  const goals = getGoals();
+  document.getElementById('goalSummary').innerHTML = `
+    <div class="goal-item"><div class="n">${fmt(goals.cal,0)}</div><div class="l">Kcal / dia</div></div>
+    <div class="goal-item"><div class="n">${fmt(goals.protein,0)}g</div><div class="l">Proteína</div></div>
+    <div class="goal-item"><div class="n">${fmt(goals.carb,0)}g</div><div class="l">Carboidrato</div></div>
+    <div class="goal-item"><div class="n">${fmt(goals.fat,0)}g</div><div class="l">Gordura</div></div>`;
+}
+['pf-peso','pf-prot','pf-carb','pf-gord'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{
+    profile = {
+      peso: Number(document.getElementById('pf-peso').value)||0,
+      proteinaKg: Number(document.getElementById('pf-prot').value)||0,
+      carboidratoKg: Number(document.getElementById('pf-carb').value)||0,
+      gorduraKg: Number(document.getElementById('pf-gord').value)||0
+    };
+    renderGoalSummary();
+  });
+});
+document.getElementById('saveProfileBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('saveProfileBtn');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  try{
+    await apiPost('saveProfile', profile);
+    renderRings();
+    showToast('Metas salvas!');
+  }catch(err){
+    showToast('Erro ao salvar: ' + err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = 'Salvar metas';
+  }
+});
+
+/* ===================== INIT ===================== */
+updateHeaderDate();
+loadAll();
+</script>
+</body>
+</html>
